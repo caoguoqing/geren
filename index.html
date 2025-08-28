@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>深浅模式切换网站</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --bg-primary: #f8f9fa;
+            --bg-secondary: #ffffff;
+            --text-primary: #212529;
+            --text-secondary: #495057;
+            --card-bg: rgba(255, 255, 255, 0.8);
+            --card-border: rgba(255, 255, 255, 0.5);
+            --button-bg: #e9ecef;
+            --button-hover: #dee2e6;
+            --button-active: #ced4da;
+            /* 浅色模式下的渐变颜色 - 更深的色调 */
+            --gradient-1: #ff6b6b;
+            --gradient-2: #ff9e9e;
+            --gradient-3: #74b9ff;
+            --gradient-4: #81ecec;
+            --gradient-5: #74b9ff;
+            --gradient-6: #ff9e9e;
+            --gradient-7: #ff6b6b;
+        }
+        
+        [data-theme="dark"] {
+            --bg-primary: #1a1a2e;
+            --bg-secondary: #16213e;
+            --text-primary: #f8f9fa;
+            --text-secondary: #e9ecef;
+            --card-bg: rgba(255, 255, 255, 0.1);
+            --card-border: rgba(255, 255, 255, 0.2);
+            --button-bg: rgba(255, 255, 255, 0.15);
+            --button-hover: rgba(255, 255, 255, 0.25);
+            --button-active: rgba(255, 255, 255, 0.35);
+            /* 深色模式下的渐变颜色 - 保持原有柔和色调 */
+            --gradient-1: #ff9a9e;
+            --gradient-2: #fad0c4;
+            --gradient-3: #a1c4fd;
+            --gradient-4: #c2e9fb;
+            --gradient-5: #a1c4fd;
+            --gradient-6: #fad0c4;
+            --gradient-7: #ff9a9e;
+        }
+        
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--bg-primary), var(--bg-secondary));
+            font-family: 'Arial', sans-serif;
+            overflow-x: hidden;
+            color: var(--text-primary);
+            padding: 20px;
+            transition: background 0.5s ease, color 0.5s ease;
+            /* 为按钮区域预留空间 */
+            padding-bottom: 80px;
+        }
+        
+        .container {
+            text-align: center;
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 1200px;
+            margin-bottom: 40px;
+        }
+        
+        .gradient-text {
+            font-size: 7rem; /* 增大字体大小 */
+            font-weight: 900;
+            background: linear-gradient(
+                45deg, 
+                var(--gradient-1), 
+                var(--gradient-2), 
+                var(--gradient-3), 
+                var(--gradient-4), 
+                var(--gradient-5), 
+                var(--gradient-6), 
+                var(--gradient-7)
+            );
+            background-size: 400% 400%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            padding: 20px;
+            position: relative;
+            display: inline-block;
+            margin: 0 auto 40px;
+            word-break: break-word;
+            line-height: 1.2;
+            animation: gradientMove 8s ease infinite;
+        }
+        
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .cards-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 40px;
+            width: 100%;
+            max-width: 1200px;
+            margin-bottom: 20px;
+        }
+        
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 24px;
+            border: 1px solid var(--card-border);
+            padding: 40px;
+            width: 420px;
+            min-height: 350px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.15);
+        }
+        
+        .card-content {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+        
+        .card-icon {
+            width: 60px; /* 图片宽度与emoji相同 */
+            height: 60px; /* 图片高度与emoji相同 */
+            margin-bottom: 25px;
+            display: block;
+            object-fit: contain;
+        }
+        
+        .card-title {
+            font-size: 28px;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+        
+        .card-description {
+            font-size: 18px;
+            line-height: 1.6;
+            opacity: 0.9;
+            color: var(--text-secondary);
+        }
+        
+        .theme-buttons {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+            background: var(--button-bg);
+            padding: 10px;
+            border-radius: 50px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        .theme-btn {
+            padding: 10px 20px;
+            border-radius: 50px;
+            border: none;
+            background: transparent;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+        
+        .theme-btn:hover {
+            background: var(--button-hover);
+        }
+        
+        .theme-btn:active {
+            background: var(--button-active);
+        }
+        
+        .theme-btn.active {
+            background: var(--button-active);
+            box-shadow: 0 0 0 2px var(--text-primary);
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 900px) {
+            .gradient-text {
+                font-size: 6rem; /* 中等屏幕上的固定大小 */
+            }
+            
+            .cards-container {
+                gap: 30px;
+            }
+            
+            .glass-card {
+                width: 380px;
+                min-height: 320px;
+                padding: 35px;
+            }
+            
+            .card-icon {
+                width: 50px;
+                height: 50px;
+            }
+            
+            .card-title {
+                font-size: 26px;
+            }
+            
+            .card-description {
+                font-size: 17px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .gradient-text {
+                font-size: 5rem; /* 平板上的固定大小 */
+                padding: 10px;
+                margin-bottom: 30px;
+            }
+            
+            .cards-container {
+                gap: 25px;
+            }
+            
+            .glass-card {
+                width: 100%;
+                max-width: 400px;
+                min-height: 300px;
+                padding: 30px;
+            }
+            
+            .card-icon {
+                width: 45px;
+                height: 45px;
+            }
+            
+            .theme-buttons {
+                bottom: 15px;
+                padding: 8px;
+            }
+            
+            .theme-btn {
+                padding: 8px 15px;
+                font-size: 13px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .gradient-text {
+                font-size: 4rem; /* 手机上的固定大小 */
+                line-height: 1.1;
+                padding: 5px;
+                margin-bottom: 20px;
+            }
+            
+            .glass-card {
+                padding: 25px;
+                min-height: 280px;
+                border-radius: 20px;
+            }
+            
+            .card-icon {
+                width: 40px;
+                height: 40px;
+                margin-bottom: 20px;
+            }
+            
+            .card-title {
+                font-size: 24px;
+                margin-bottom: 15px;
+            }
+            
+            .card-description {
+                font-size: 16px;
+            }
+            
+            .theme-buttons {
+                bottom: 10px;
+                padding: 6px;
+            }
+            
+            .theme-btn {
+                padding: 6px 12px;
+                font-size: 12px;
+            }
+            
+            body {
+                padding-bottom: 70px;
+            }
+        }
+        
+        @media (max-width: 360px) {
+            .gradient-text {
+                font-size: 3.5rem; /* 小手机上的固定大小 */
+            }
+            
+            .theme-buttons {
+                width: calc(100% - 20px);
+                justify-content: space-between;
+            }
+            
+            .theme-btn {
+                padding: 6px 10px;
+                font-size: 11px;
+            }
+            
+            .glass-card {
+                padding: 20px;
+                min-height: 260px;
+            }
+            
+            .card-icon {
+                width: 35px;
+                height: 35px;
+            }
+            
+            .card-title {
+                font-size: 22px;
+            }
+            
+            .card-description {
+                font-size: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="gradient-text">奇幻世界</h1>
+    </div>
+    
+    <div class="cards-container">
+        <div class="glass-card">
+            <div class="card-content">
+                <img src="https://cdn-icons-png.flaticon.com/512/1163/1163652.png" alt="魔法图标" class="card-icon">
+                <h2 class="card-title">魔法探索</h2>
+                <p class="card-description">探索神秘魔法世界，发现隐藏的奇迹与秘密，体验前所未有的奇幻冒险之旅。沉浸在魔法的氛围中，感受神秘力量的存在。</p>
+            </div>
+        </div>
+        
+        <div class="glass-card">
+            <div class="card-content">
+                <img src="https://cdn-icons-png.flaticon.com/512/1179/1179069.png" alt="城堡图标" class="card-icon">
+                <h2 class="card-title">城堡之旅</h2>
+                <p class="card-description">参观古老城堡与遗迹，感受历史的厚重与神秘，揭开古老文明的面纱。漫步在古老的石廊中，聆听历史的回响。</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="theme-buttons">
+        <button class="theme-btn active" id="systemTheme">系统</button>
+        <button class="theme-btn" id="darkTheme">深色</button>
+        <button class="theme-btn" id="lightTheme">浅色</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const systemThemeBtn = document.getElementById('systemTheme');
+            const darkThemeBtn = document.getElementById('darkTheme');
+            const lightThemeBtn = document.getElementById('lightTheme');
+            const themeButtons = document.querySelectorAll('.theme-btn');
+            
+            // 检测系统深浅模式
+            const systemDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            
+            // 初始化主题
+            let currentTheme = localStorage.getItem('theme') || 'system';
+            applyTheme(currentTheme);
+            
+            // 监听系统主题变化
+            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+                if (currentTheme === 'system') {
+                    applyTheme('system');
+                }
+            });
+            
+            // 主题按钮点击事件
+            systemThemeBtn.addEventListener('click', () => {
+                currentTheme = 'system';
+                localStorage.setItem('theme', 'system');
+                applyTheme('system');
+            });
+            
+            darkThemeBtn.addEventListener('click', () => {
+                currentTheme = 'dark';
+                localStorage.setItem('theme', 'dark');
+                applyTheme('dark');
+            });
+            
+            lightThemeBtn.addEventListener('click', () => {
+                currentTheme = 'light';
+                localStorage.setItem('theme', 'light');
+                applyTheme('light');
+            });
+            
+            // 应用主题函数
+            function applyTheme(theme) {
+                // 移除所有主题属性
+                document.documentElement.removeAttribute('data-theme');
+                
+                // 应用选中的主题
+                if (theme === 'dark') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                } else if (theme === 'system') {
+                    if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                        document.documentElement.setAttribute('data-theme', 'dark');
+                    }
+                }
+                
+                // 更新按钮活动状态
+                themeButtons.forEach(btn => btn.classList.remove('active'));
+                
+                if (theme === 'system') {
+                    systemThemeBtn.classList.add('active');
+                } else if (theme === 'dark') {
+                    darkThemeBtn.classList.add('active');
+                } else {
+                    lightThemeBtn.classList.add('active');
+                }
+            }
+        });
+    </script>
+</body>
+</html>
